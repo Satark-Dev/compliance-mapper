@@ -1,0 +1,57 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.dylib
+*.egg-info/
+.eggs/
+
+# Virtual environments
+.env
+.env.*
+.venv/
+venv/
+ENV/
+env/
+
+# SQLite / runtime database
+appdata/
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Data ingestion clones / generated source downloads
+data/cvelistV5/
+data/advisory-database/
+data/mapping_sources/
+
+# Local archive artifacts
+*.tar.gz
+*.zip
+*.7z
+
+# Temporary / backup files
+*.bak
+*.bak-*
+*.swp
+*.swo
+*.tmp
+*.log
+*.aux
+*.out
+
+# Editor / OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Installer / build artifacts
+dist/
+build/
+*.spec
+
+# Misc
+README.md.swp

@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Satark AI — CVE/CWE Compliance Mapper</title>
+<style>
+:root{--bg:#0e1424;--panel:#161f38;--panel2:#1d2843;--line:#2a3759;--txt:#e6ecf7;--mut:#8aa0c8;--acc:#4f8cff;--ok:#36c275;--warn:#f5b942;--crit:#ff5d6c;}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--txt)}
+header{background:linear-gradient(90deg,#10182c,#1a2540);padding:16px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.3px}
+header .tag{color:var(--mut);font-size:12px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px}
+.live{background:var(--ok);box-shadow:0 0 8px var(--ok)} .idle{background:var(--mut)}
+nav{display:flex;gap:4px;padding:0 24px;background:var(--panel);border-bottom:1px solid var(--line)}
+nav button{background:none;border:none;color:var(--mut);padding:12px 18px;cursor:pointer;font-size:14px;border-bottom:2px solid transparent}
+nav button.active{color:var(--txt);border-bottom-color:var(--acc)}
+main{padding:24px;max-width:1280px;margin:0 auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card .k{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+.card .v{font-size:26px;font-weight:700;margin-top:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+input,select{background:var(--panel2);border:1px solid var(--line);color:var(--txt);padding:10px 12px;border-radius:8px;font-size:14px}
+input{min-width:240px}
+button.btn{background:var(--acc);border:none;color:#fff;padding:10px 16px;border-radius:8px;cursor:pointer;font-weight:600}
+button.btn.ghost{background:var(--panel2);border:1px solid var(--line);color:var(--txt)}
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top}
+th{background:var(--panel2);color:var(--mut);font-weight:600;position:sticky;top:0}
+tr:hover td{background:#19233f}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.Direct{background:rgba(54,194,117,.18);color:#5ee29a}
+.Supporting{background:rgba(245,185,66,.18);color:#f7cd77}
+.Contextual{background:rgba(255,93,108,.15);color:#ff8e99}
+.sev-CRITICAL{color:var(--crit);font-weight:700}.sev-HIGH{color:#ff8e63;font-weight:600}.sev-MEDIUM{color:var(--warn)}.sev-LOW{color:var(--mut)}
+.kev{background:var(--crit);color:#fff;padding:1px 7px;border-radius:5px;font-size:10px;font-weight:700}
+.muted{color:var(--mut)} .fwgroup{margin:14px 0}.fwgroup h4{margin:0 0 6px;font-size:13px;color:var(--acc)}
+.hide{display:none}.note{color:var(--mut);font-size:12px;margin-bottom:12px}
+a{color:var(--acc)}
+.tree-toggle{cursor:pointer;user-select:none;color:var(--acc);font-family:monospace;font-size:15px;width:22px;display:inline-block;text-align:center}
+.tree-child{display:none}
+.tree-child.open{display:table-row}
+.tree-child td{padding:4px 12px 4px 32px;background:var(--panel2)}
+.tree-cwe td{padding-left:48px!important}
+.tree-fw td{padding-left:64px!important;font-weight:600;color:var(--acc)}
+.tree-ctl td{padding-left:84px!important;font-size:12px}
+.tree-ctl .pill{font-size:10px}
+.manage-fw{border:1px solid var(--line);border-radius:10px;margin-bottom:14px;background:var(--panel);overflow:hidden}
+.manage-fw h4{padding:12px 16px;margin:0;background:var(--panel2);font-size:14px;display:flex;gap:8px;align-items:center}
+.manage-fw h4 .del{color:var(--crit);cursor:pointer;margin-left:auto;font-size:12px}
+.manage-fw .body{padding:12px 16px}
+.manage-fw .ctl-row{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}
+.manage-fw .ctl-row .del{color:var(--crit);cursor:pointer;font-size:12px;margin-left:auto}
+.manage-add{background:var(--panel2);border:1px dashed var(--line);border-radius:8px;padding:10px 14px;margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.manage-cwe-browser{max-height:400px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:8px}
+.manage-cwe-browser .fam-group{margin-bottom:8px}
+.manage-cwe-browser .fam-group h5{cursor:pointer;color:var(--acc);margin:4px 0;font-size:13px}
+.manage-cwe-browser .fam-group .cwe-list{display:none;padding-left:12px}
+.manage-cwe-browser .fam-group.open .cwe-list{display:block}
+.manage-cwe-browser .cwe-item{display:flex;gap:8px;align-items:center;padding:2px 0;font-size:12px}
+.manage-cwe-browser .cwe-item select{font-size:11px;padding:2px 4px;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:4px}
+</style></head>
+<body>
+<header>
+ <h1>🛡️ Satark AI <span class="tag">CVE / CWE → Compliance Control Mapper</span></h1>
+ <span id="livedot" class="muted" style="margin-left:auto"><span class="dot idle"></span><span id="livetxt">connecting…</span></span>
+</header>
+<nav>
+ <button class="active" data-tab="dash">Dashboard</button>
+ <button data-tab="lookup">Lookup</button>
+ <button data-tab="feed">Live Feed</button>
+ <button data-tab="fw">Frameworks</button>
+ <button data-tab="manage" style="margin-left:auto;color:var(--warn)">Manage ⚙</button>
+</nav>
+<main>
+ <section id="dash">
+  <div class="cards">
+   <div class="card"><div class="k">CWEs Loaded</div><div class="v" id="c-cwe">—</div></div>
+   <div class="card"><div class="k">Frameworks</div><div class="v" id="c-fw">—</div></div>
+   <div class="card"><div class="k">CVEs Resolved</div><div class="v" id="c-cve">—</div></div>
+   <div class="card"><div class="k">In CISA KEV</div><div class="v" id="c-kev">—</div></div>
+   <div class="card"><div class="k">Added Last Poll</div><div class="v" id="c-add">—</div></div>
+  </div>
+  <div class="row">
+   <button class="btn" id="pollnow">⟳ Poll NVD now</button>
+   <a class="btn ghost" href="/api/export">⬇ Export resolved CVEs (Excel)</a>
+   <span class="muted" id="laststatus"></span>
+  </div>
+  <div class="note">Weakness family distribution (full CWE corpus):</div>
+  <table id="famtable"><thead><tr><th>Weakness Family</th><th>CWE count</th></tr></thead><tbody></tbody></table>
+
+  <hr style="border-color:var(--line);margin:24px 0">
+  <div class="note" style="font-size:15px;font-weight:600">CVE → CWE → Framework → Controls <span class="muted" style="font-weight:400">— click to expand</span></div>
+  <div class="row"><label class="muted">Framework filter:</label> <select id="dashfwfilter" onchange="changeFwFilter(this.value)"><option value="">All Frameworks</option></select></div>
+  <table id="dashtable"><thead><tr><th style="width:28px"></th><th>CVE</th><th>CWEs</th><th>CVSS</th><th>Severity</th><th>KEV</th><th>Controls</th><th>Frameworks</th></tr></thead><tbody></tbody></table>
+ </section>
+
+ <section id="lookup" class="hide">
+  <div class="row">
+   <input id="q" placeholder="Enter CVE-2021-44228 or CWE-89">
+   <button class="btn" id="go">Map it</button>
+   <span class="muted">CVEs resolve live via NVD; CWEs resolve instantly offline.</span>
+  </div>
+  <div id="lkmeta"></div>
+  <div id="lkresult"></div>
+ </section>
+
+ <section id="feed" class="hide">
+  <div class="note">Newly resolved CVEs from the background NVD poller (most recent first).</div>
+  <div class="row"><label class="muted">Framework filter:</label> <select id="feedfwfilter" onchange="changeFwFilter(this.value)"><option value="">All Frameworks</option></select></div>
+  <table id="feedtable"><thead><tr><th style="width:28px"></th><th>CVE</th><th>CWEs</th><th>CVSS</th><th>Sev</th><th>KEV</th><th>EPSS</th><th>Controls</th><th>Frameworks</th><th>Seen</th></tr></thead><tbody></tbody></table>
+ </section>
+
+  <section id="fw" class="hide">
+   <div class="note">Control catalogue per framework (security-relevant subset).</div>
+   <div id="fwlist"></div>
+  </section>
+
+  <section id="manage" class="hide">
+   <div class="row">
+    <span class="note" style="flex:1">Add, edit, or remove frameworks, controls, and CWE-to-control mappings. Changes save to <code style="background:var(--panel2);padding:2px 6px;border-radius:4px">mapping_data.json</code>.</span>
+    <button class="btn" id="managesave">💾 Save All Changes</button>
+    <span id="managestatus" class="muted"></span>
+   </div>
+   <div id="managelist"></div>
+   <div class="manage-add" style="margin-top:20px">
+    <input id="newfw" placeholder="New framework name (e.g. NIST SP 800-171)">
+    <button class="btn" id="addfwbtn">+ Add Framework</button>
+   </div>
+  </section>
+</main>
+<script>
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+ ['dash','lookup','feed','fw','manage'].forEach(t=>$('#'+t).classList.add('hide'));$('#'+b.dataset.tab).classList.remove('hide');
+ if(b.dataset.tab==='dash')loadDashboard(); if(b.dataset.tab==='feed')loadFeed(); if(b.dataset.tab==='fw')loadFw(); if(b.dataset.tab==='manage')loadManage();});
+
+async function j(u,o){const r=await fetch(u,o);return r.json();}
+function mapHtml(mapping){let h='';for(const fw in mapping){h+=`<div class="fwgroup"><h4>${fw}</h4><table><thead><tr><th>Control/Article</th><th>Title</th><th>Strength</th></tr></thead><tbody>`;
+ mapping[fw].forEach(([id,t,s])=>h+=`<tr><td><b>${id}</b></td><td>${t}</td><td><span class="pill ${s}">${s}</span></td></tr>`);h+='</tbody></table></div>';}
+ return h||'<p class="muted">No mapped controls.</p>';}
+
+async function refresh(){try{const s=await j('/api/status');
+ $('#c-cwe').textContent=s.stats.n_cwes;$('#c-fw').textContent=s.stats.n_frameworks;
+ $('#c-cve').textContent=s.stored_cves;$('#c-kev').textContent=s.kev_count||0;$('#c-add').textContent=s.added_last_run||0;
+ const dot=$('#livedot').firstElementChild;
+ if(s.running){dot.className='dot live';$('#livetxt').textContent='poller running';}else{dot.className='dot idle';$('#livetxt').textContent='poller idle';}
+ $('#laststatus').textContent=(s.last_run?('last poll '+s.last_run.replace('T',' ').slice(0,19)+' UTC'):'no poll yet')+(s.last_error?(' · error: '+s.last_error):'');
+ const tb=$('#famtable tbody');if(!tb.dataset.done){tb.innerHTML='';for(const f in s.stats.families)tb.innerHTML+=`<tr><td>${f}</td><td>${s.stats.families[f]}</td></tr>`;tb.dataset.done=1;}
+ if(!$('#dash').classList.contains('hide'))loadDashboard();
+ }catch(e){$('#livetxt').textContent='offline';}}
+
+$('#pollnow').onclick=async()=>{$('#pollnow').textContent='Polling…';await j('/api/poll-now',{method:'POST'});$('#pollnow').textContent='⟳ Poll NVD now';refresh();};
+$('#go').onclick=lookup; $('#q').addEventListener('keydown',e=>{if(e.key==='Enter')lookup();});
+async function lookup(){const v=$('#q').value.trim();if(!v)return;const isCve=/cve/i.test(v);
+ $('#lkmeta').innerHTML='<p class="muted">Resolving…</p>';$('#lkresult').innerHTML='';
+ const r=await j('/api/lookup?'+(isCve?'cve=':'cwe=')+encodeURIComponent(v));
+ if(r.error){$('#lkmeta').innerHTML=`<p class="sev-HIGH">${r.error}</p>`;return;}
+ let m='';if(isCve){m=`<div class="card"><b>${r.cve}</b> ${r.kev?'<span class="kev">CISA KEV</span>':''} &nbsp; CVSS <span class="sev-${r.severity}">${r.cvss??'—'} ${r.severity||''}</span> &nbsp; CWEs: ${r.cwes.join(', ')||'—'} ${r.epss?(' · EPSS '+(r.epss*100).toFixed(1)+'%'):''}<br><span class="muted">${r.description||''}</span></div>`;}
+ else{m=`<div class="card"><b>${r.cwe}</b> — ${r.name}<br><span class="muted">Family: ${r.family} · Impacts: ${r.consequences.join(', ')||'—'}</span></div>`;}
+ $('#lkmeta').innerHTML=m;$('#lkresult').innerHTML=mapHtml(r.mapping);}
+
+function toggleTree(el){
+ // Table row toggles
+ const tr=el.closest('tr');
+ if(tr){
+  let next=tr.nextElementSibling;
+  if(next&&next.classList.contains('tree-child')){
+   if(!next.classList.contains('open')){
+    const id=next.dataset.lazyId;
+    const type=next.dataset.lazyType;
+    if(id&&type&&!next.dataset.rendered){
+     const cell=next.firstElementChild;
+     if(cell){
+      if(type==='dash'){
+       const i=_dashItems[id];
+       if(i)cell.innerHTML=mapTreeHtml(i.mapping||{},i.cwes||[],i.cwe_details);
+      }else if(type==='feed'){
+       const i=_feedItems[id];
+       if(i){
+        const cwes=typeof i.cwes==='string'?JSON.parse(i.cwes||'[]'):(i.cwes||[]);
+        cell.innerHTML=mapTreeHtml(i.mapping||{},cwes,null);
+       }
+      }
+      next.dataset.rendered='true';
+     }
+    }
+   }
+   next.classList.toggle('open');
+   el.textContent=next.classList.contains('open')?'▼':'▶';
+   return;
+  }
+ }
+ // Div-based toggles: find next sibling or child target
+ const parent=el.parentElement;
+ if(!parent)return;
+ let target=parent.nextElementSibling;
+ if(target&&(target.classList.contains('tree-child')||target.classList.contains('cwe-list'))){
+  target.classList.toggle('open');
+  if(el.firstChild&&el.firstChild.nodeType===3)el.firstChild.textContent=target.classList.contains('open')?'▼':'▶';
+  else el.textContent=target.classList.contains('open')?'▼':'▶';
+  return;
+ }
+ target=parent.querySelector(':scope > .tree-child, :scope > .cwe-list');
+ if(target){
+  target.classList.toggle('open');
+  el.textContent=target.classList.contains('open')?'▼':'▶';
+ }
+}
+function mapTreeHtml(mapping,cwes,cweDetails){
+ let h='';
+ const sf=_selectedFramework;
+ if(cweDetails&&Object.keys(cweDetails).length){
+  for(const cwe of cwes){
+   const det=cweDetails[cwe];
+   if(!det)continue;
+   let fws=det.mapping||{};
+   if(sf){fws=fws[sf]?{[sf]:fws[sf]}:{};}
+   h+=`<div style="margin:4px 0"><span class="tree-toggle" onclick="toggleTree(this)">▶</span><b>${cwe}</b> — ${escHtml(det.name)} <span class="muted">(${det.family})</span>`;
+   h+=`<div class="tree-child" style="padding-left:24px">`;
+   let hasAny=false;
+   for(const fw in fws){
+    hasAny=true;
+    h+=`<div style="margin:3px 0"><span class="tree-toggle" onclick="toggleTree(this)">▶</span><span style="color:var(--acc)">${escHtml(fw)}</span>`;
+    h+=`<div class="tree-child" style="padding-left:24px">`;
+    fws[fw].forEach(([cid,title,strength])=>{
+     h+=`<div style="margin:2px 0;font-size:12px"><span class="pill ${strength}">${strength}</span> <b>${escHtml(cid)}</b> — ${escHtml(title)}</div>`;
+    });
+    h+=`</div></div>`;
+   }
+   if(!hasAny)h+=`<span class="muted">No controls mapped</span>`;
+   h+=`</div></div>`;
+  }
+ }else{
+  let fws=mapping;
+  if(sf){fws=fws[sf]?{[sf]:fws[sf]}:{};}
+  for(const fw in fws){
+   h+=`<div style="margin:3px 0"><span style="color:var(--acc);font-weight:600">${escHtml(fw)}</span>`;
+   fws[fw].forEach(([cid,title,strength])=>{
+    h+=`<div style="padding-left:20px;font-size:12px"><span class="pill ${strength}">${strength}</span> <b>${escHtml(cid)}</b> — ${escHtml(title)}</div>`;
+   });
+   h+=`</div>`;
+  }
+ }
+ return h||'<span class="muted">No mapped controls.</span>';
+}
+function escHtml(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+function escJs(s){return (s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
+function escAttr(s){return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+let _lastDashJson='', _lastFeedJson='';
+let _dashItems={}, _feedItems={};
+let _dashData=[], _feedData=[];
+let _selectedFramework='', _fwList=[];
+
+async function initFilters(){
+ const d=await j('/api/frameworks');
+ _fwList=d.frameworks;
+ const opts='<option value="">All Frameworks</option>'+d.frameworks.map(f=>`<option value="${escAttr(f)}">${escHtml(f)}</option>`).join('');
+ $('#dashfwfilter').innerHTML=opts;
+ $('#feedfwfilter').innerHTML=opts;
+}
+function changeFwFilter(val){
+ _selectedFramework=val;
+ $('#dashfwfilter').value=val;
+ $('#feedfwfilter').value=val;
+ const a=document.querySelector('nav button.active');
+ if(!a)return;
+ if(a.dataset.tab==='dash')renderDashboard();
+ else if(a.dataset.tab==='feed')renderFeed();
+}
+
+async function loadDashboard(){
+ const d=await j('/api/dashboard?limit=50');
+ const str=JSON.stringify(d);
+ if(str===_lastDashJson)return;
+ _lastDashJson=str;
+ _dashData=d.items;
+ renderDashboard();
+}
+function renderDashboard(){
+ const tb=$('#dashtable tbody');tb.innerHTML='';
+ if(!_dashData.length){tb.innerHTML='<tr><td colspan="8" class="muted">No CVEs resolved yet.</td></tr>';return;}
+ _dashItems={};
+ _dashData.forEach(i=>{
+  if(_selectedFramework&&(!i.mapping||!i.mapping[_selectedFramework]))return;
+  _dashItems[i.id]=i;
+  const cweList=i.cwes||[];
+  tb.innerHTML+=`<tr><td><span class="tree-toggle" onclick="toggleTree(this)">▶</span></td><td><b>${i.id}</b></td><td>${cweList.join(', ')||'—'}</td>
+   <td>${i.cvss??'—'}</td><td class="sev-${i.severity||''}">${i.severity||''}</td>
+   <td>${i.kev?'<span class="kev">KEV</span>':''}</td><td>${i.mapped_count??0}</td><td>${i.framework_count??0}</td></tr>`;
+  tb.innerHTML+=`<tr class="tree-child" data-lazy-id="${escAttr(i.id)}" data-lazy-type="dash"><td colspan="8" class="muted" style="font-size:12px;padding:8px 32px">Loading details...</td></tr>`;
+ });
+}
+
+async function loadFeed(){
+ const d=await j('/api/feed?limit=50');
+ const str=JSON.stringify(d);
+ if(str===_lastFeedJson)return;
+ _lastFeedJson=str;
+ _feedData=d.items;
+ renderFeed();
+}
+function renderFeed(){
+ const tb=$('#feedtable tbody');tb.innerHTML='';
+ if(!_feedData.length){tb.innerHTML='<tr><td colspan="10" class="muted">No CVEs resolved yet — run a poll or do a lookup.</td></tr>';return;}
+ _feedItems={};
+ _feedData.forEach(i=>{
+  if(_selectedFramework&&(!i.mapping||!i.mapping[_selectedFramework]))return;
+  _feedItems[i.id]=i;
+  const cwes=typeof i.cwes==='string'?JSON.parse(i.cwes||'[]'):(i.cwes||[]);
+  tb.innerHTML+=`<tr><td><span class="tree-toggle" onclick="toggleTree(this)">▶</span></td><td><b>${i.id}</b></td><td>${cwes.join(', ')||'—'}</td>
+   <td>${i.cvss??'—'}</td><td class="sev-${i.severity||''}">${i.severity||''}</td>
+   <td>${i.kev?'<span class="kev">KEV</span>':''}</td><td>${i.epss?(i.epss*100).toFixed(1)+'%':'—'}</td>
+   <td>${i.mapped_count??0}</td><td>${i.framework_count??0}</td><td class="muted">${(i.first_seen||'').slice(0,19)}</td></tr>`;
+  tb.innerHTML+=`<tr class="tree-child" data-lazy-id="${escAttr(i.id)}" data-lazy-type="feed"><td colspan="10" class="muted" style="font-size:12px;padding:8px 32px">Loading details...</td></tr>`;
+ });
+}
+
+let _mg={}; // in-memory manage state: {frameworks:[], catalog:{}, cwes:{}}
+
+async function loadManage(){
+ const d=await j('/api/manage');
+ _mg.frameworks=[...d.frameworks];
+ _mg.catalog=JSON.parse(JSON.stringify(d.catalog));
+ _mg.cwes={};
+ for(const fam in d.cwes_by_family||{}){
+  for(const cid in d.cwes_by_family[fam]){
+   const c=d.cwes_by_family[fam][cid];
+   _mg.cwes[cid]={name:c.name,consequences:c.consequences,family:fam,mapping:JSON.parse(JSON.stringify(c.mapping||{}))};
+  }
+ }
+ _mg.cwe_version=d.cwe_version||'4.9';
+ renderManage();
+}
+function renderManage(){
+ let h='';
+ _mg.frameworks.forEach((fw,idx)=>{
+  const ctlIds=Object.keys(_mg.catalog[fw]||{});
+  h+=`<div class="manage-fw" data-idx="${idx}"><h4><span class="tree-toggle" onclick="toggleTree(this)">▼</span> ${escHtml(fw)} <span class="muted">(${ctlIds.length} controls)</span><span class="del" onclick="delFw(${idx})" title="Remove framework">✕</span></h4>`;
+  h+=`<div class="tree-child open" style="padding:0"><div class="body">`;
+  ctlIds.forEach(cid=>{
+   h+=`<div class="ctl-row" data-idx="${idx}" data-cid="${escAttr(cid)}"><b>${escHtml(cid)}</b> — ${escHtml(_mg.catalog[fw][cid])} <span class="del" onclick="delCtl(${idx},'${escJs(cid)}')" title="Remove control">✕</span></div>`;
+  });
+  h+=`<div class="manage-add"><input class="nid" placeholder="Control ID (e.g. A.5.1)" style="width:160px"><input class="ntitle" placeholder="Title" style="flex:1;min-width:160px">
+    <button class="btn" onclick="addCtl(${idx},this)">+ Add Control</button></div>`;
+  h+=`<details class="bulk-import" style="margin-top:10px"><summary style="cursor:pointer;color:var(--acc);font-size:12px">⬇ Bulk Import Controls</summary><div style="padding:8px 0"><textarea class="bulk-ta" rows="4" placeholder="ID: Title&#10;A.5.1: Info Sec Policy&#10;A.5.2: Info Sec Roles&#10;A.5.3: Info Sec Responsibilities" style="width:100%;background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:8px;font:12px monospace"></textarea><button class="btn" style="margin-top:6px;font-size:12px" onclick="bulkImportCtls(${idx},this)">+ Bulk Import</button></div></details>`;
+  h+=`<hr style="border-color:var(--line);margin:10px 0"><div class="note" style="font-size:12px">CWE Mappings — select control to map CWEs</div>`;
+  h+=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">`;
+  ctlIds.forEach(cid=>{
+   h+=`<button class="btn ghost" style="font-size:11px;padding:4px 10px" onclick="showCweMap(${idx},'${escJs(cid)}')">${escHtml(cid)}</button>`;
+  });
+  h+=`</div><div class="manage-cwe-map" style="display:none"></div>`;
+  h+=`</div></div></div>`;
+ });
+ $('#managelist').innerHTML=h;
+}
+function fwByIdx(idx){return _mg.frameworks[idx];}
+
+function delFw(idx){
+ const fw=fwByIdx(idx);
+ if(!confirm(`Remove "${fw}" and all its mappings?`))return;
+ _mg.frameworks=_mg.frameworks.filter(f=>f!==fw);
+ delete _mg.catalog[fw];
+ for(const cid in _mg.cwes)delete _mg.cwes[cid].mapping[fw];
+ renderManage();
+}
+function delCtl(idx,cid){
+ const fw=fwByIdx(idx);
+ if(!confirm(`Remove control "${cid}" from "${fw}"?`))return;
+ delete _mg.catalog[fw][cid];
+ for(const cweId in _mg.cwes){
+  const m=_mg.cwes[cweId].mapping;
+  if(m[fw])m[fw]=m[fw].filter(r=>r[0]!==cid);
+  if(m[fw]&&!m[fw].length)delete m[fw];
+ }
+ renderManage();
+}
+function addCtl(idx,btn){
+ const fw=fwByIdx(idx);
+ const row=btn.closest('.manage-add');
+ const id=row.querySelector('.nid').value.trim();
+ const title=row.querySelector('.ntitle').value.trim();
+ if(!id||!title)return;
+ if(!_mg.catalog[fw])_mg.catalog[fw]={};
+ if(_mg.catalog[fw][id]){alert('Control ID already exists');return;}
+ _mg.catalog[fw][id]=title;
+ row.querySelector('.nid').value='';row.querySelector('.ntitle').value='';
+ renderManage();
+ if(_mg._lastCweMap&&_mg._lastCweMap.fw===fw){
+  const idx2=_mg.frameworks.indexOf(fw);
+  if(idx2>=0)showCweMap(idx2,_mg._lastCweMap.cid);
+ }
+ }
+function bulkImportCtls(idx,btn){
+ const fw=fwByIdx(idx);
+ const details=btn.closest('.bulk-import');
+ const ta=details.querySelector('.bulk-ta');
+ const text=ta.value.trim();
+ if(!text)return;
+ let count=0;
+ text.split('\n').forEach(line=>{
+  line=line.trim();
+  if(!line)return;
+  const colon=line.indexOf(':');
+  if(colon<1)return;
+  const id=line.slice(0,colon).trim();
+  const title=line.slice(colon+1).trim();
+  if(!id||!title)return;
+  if(!_mg.catalog[fw])_mg.catalog[fw]={};
+  if(!_mg.catalog[fw][id]){_mg.catalog[fw][id]=title;count++;}
+ });
+ ta.value='';
+ renderManage();
+ if(count)alert(`Imported ${count} control(s) into "${fw}".`);
+}
+function showCweMap(idx,cid){
+ const fw=fwByIdx(idx);
+ _mg._lastCweMap={fw,cid};
+ const container=document.querySelector(`.manage-fw[data-idx="${idx}"] .manage-cwe-map`);
+ if(!container)return;
+ container.style.display='block';
+ let h=`<div class="note" style="margin-bottom:6px">Mapping CWEs to <b>${escHtml(fw)} → ${escHtml(cid)}</b></div>`;
+ h+=`<input placeholder="Search CWEs..." style="width:100%;margin-bottom:6px" oninput="filterCweMap(this)">`;
+ h+=`<div class="manage-cwe-browser">`;
+ const byFamily={};
+ for(const cid2 in _mg.cwes){
+  const c=_mg.cwes[cid2];
+  if(!byFamily[c.family])byFamily[c.family]={};
+  byFamily[c.family][cid2]=c;
+ }
+ Object.keys(byFamily).sort().forEach(fam=>{
+  h+=`<div class="fam-group"><h5 onclick="toggleTree(this)">▶ ${escHtml(fam)} <span class="muted">(${Object.keys(byFamily[fam]).length})</span></h5><div class="cwe-list">`;
+  Object.entries(byFamily[fam]).sort((a,b)=>parseInt(a[0])-parseInt(b[0])).forEach(([cid2,c])=>{
+   const existing=c.mapping[fw]?c.mapping[fw].find(r=>r[0]===cid):null;
+   const curStr=existing?existing[2]:'';
+   h+=`<div class="cwe-item" data-search="${escAttr((c.name+' CWE-'+cid2).toLowerCase())}" data-id="${cid2}">
+    <input type="checkbox" ${curStr?'checked':''} onchange="cweMapChk(this,${idx},'${escJs(cid)}',${cid2})">
+    <b>CWE-${cid2}</b> — ${escHtml(c.name)}
+    <select ${curStr?'':'style="opacity:0.4"'} onchange="cweMapStr(this,${idx},'${escJs(cid)}',${cid2})">
+     <option value="Direct" ${curStr==='Direct'?'selected':''}>Direct</option>
+     <option value="Supporting" ${curStr==='Supporting'?'selected':''}>Supporting</option>
+     <option value="Contextual" ${curStr==='Contextual'?'selected':''}>Contextual</option>
+    </select></div>`;
+  });
+  h+=`</div></div>`;
+ });
+ h+=`</div>`;
+ container.innerHTML=h;
+}
+function filterCweMap(el){
+ const q=el.value.toLowerCase();
+ el.closest('.manage-cwe-browser').querySelectorAll('.cwe-item').forEach(item=>{
+  item.style.display=item.dataset.search.includes(q)?'flex':'none';
+ });
+}
+function cweMapChk(cb,idx,cid,cweId){
+ const fw=fwByIdx(idx);
+ const sel=cb.closest('.cwe-item').querySelector('select');
+ sel.style.opacity=cb.checked?'1':'0.4';
+ const c=_mg.cwes[cweId];
+ if(!c)return;
+ if(!c.mapping[fw])c.mapping[fw]=[];
+ if(cb.checked){
+  c.mapping[fw].push([cid,_mg.catalog[fw]?.[cid]||cid,sel.value]);
+ }else{
+  c.mapping[fw]=c.mapping[fw].filter(r=>r[0]!==cid);
+  if(!c.mapping[fw].length)delete c.mapping[fw];
+ }
+}
+function cweMapStr(sel,idx,cid,cweId){
+ const fw=fwByIdx(idx);
+ const c=_mg.cwes[cweId];
+ if(!c||!c.mapping[fw])return;
+ const row=c.mapping[fw].find(r=>r[0]===cid);
+ if(row)row[2]=sel.value;
+}
+
+$('#addfwbtn').onclick=()=>{
+ const name=$('#newfw').value.trim();
+ if(!name)return;
+ if(_mg.frameworks.includes(name)){alert('Framework already exists');return;}
+ _mg.frameworks.push(name);
+ _mg.catalog[name]={};
+ $('#newfw').value='';
+ renderManage();
+};
+
+$('#managesave').onclick=async()=>{
+ const status=$('#managestatus');status.textContent='Saving...';
+ try{
+  const frameworks=[..._mg.frameworks];
+  const catalog=JSON.parse(JSON.stringify(_mg.catalog));
+  const cwes={};
+  for(const cid in _mg.cwes){
+   const c=_mg.cwes[cid];
+   const mapping={};
+   for(const fw in c.mapping){
+    if(c.mapping[fw]&&c.mapping[fw].length)mapping[fw]=c.mapping[fw];
+   }
+   cwes[cid]={name:c.name,consequences:c.consequences,family:c.family,mapping};
+  }
+  // Remove frameworks not in the list from catalog + cwes
+  const fwSet=new Set(frameworks);
+  for(const fw in catalog)if(!fwSet.has(fw))delete catalog[fw];
+  for(const cid in cwes){
+   for(const fw in cwes[cid].mapping)if(!fwSet.has(fw))delete cwes[cid].mapping[fw];
+  }
+  const payload={meta:{frameworks,cwe_version:_mg.cwe_version},catalog,cwes};
+  const r=await j('/api/manage/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if(r.ok){status.textContent='✅ Saved successfully';setTimeout(()=>status.textContent='',3000);}
+  else status.textContent='❌ Error: '+(r.error||'unknown');
+ }catch(e){status.textContent='❌ Error: '+e.message;}
+};
+
+async function loadFw(){const d=await j('/api/frameworks');let h='';
+ d.frameworks.forEach(fw=>{const cat=d.catalog[fw];h+=`<div class="fwgroup"><h4>${fw} <span class="muted">(${Object.keys(cat).length} controls)</span></h4><table><thead><tr><th>ID</th><th>Title</th></tr></thead><tbody>`;
+ for(const id in cat)h+=`<tr><td><b>${id}</b></td><td>${cat[id]}</td></tr>`;h+='</tbody></table></div>';});$('#fwlist').innerHTML=h;}
+
+refresh();setInterval(refresh,5000);
+initFilters();
+</script>
+</body></html>
